@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subtitle AI — مترجم زیرنویس</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c30;--line:#26334d;--muted:#9eabc2;--txt:#edf2ff;--accent:#8b9cff;--good:#35c58a;--bad:#ff6b75}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#1a2850 0,transparent 35%),var(--bg);color:var(--txt);font:15px system-ui,Tahoma,sans-serif}
+main{max-width:1180px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:27px;margin:0 0 5px}.sub,.muted{color:var(--muted)}.sub{margin:0}
+.status{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);padding:12px 15px;border-radius:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#78849a}.dot.ok{background:var(--good);box-shadow:0 0 12px var(--good)}.dot.err{background:var(--bad)}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:18px}.panel{background:rgba(20,28,48,.94);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+h2{font-size:17px;margin:0 0 15px}.field{margin:0 0 13px}label{display:block;font-size:13px;color:#c6d0e3;margin-bottom:7px}
+input,select,textarea{width:100%;border:1px solid #34415e;background:#0d1528;color:var(--txt);padding:11px 12px;border-radius:10px;font:inherit;outline:none}
+textarea{min-height:85px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+button,.filelabel{border:0;border-radius:10px;padding:11px 15px;background:var(--accent);color:#10172b;font-weight:700;font:inherit;cursor:pointer}
+button.secondary,.filelabel{background:#263653;color:var(--txt);border:1px solid #3a4b6d}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.wide{width:100%}.hint{font-size:12px;color:var(--muted);line-height:1.8}
+.drop{border:1px dashed #526489;border-radius:13px;padding:20px;text-align:center;background:#101a30}
+.drop input{display:none}.filelabel{display:inline-block;margin-top:10px}.progress{height:7px;background:#26334d;border-radius:20px;overflow:hidden;margin:14px 0}.bar{height:100%;width:0;background:var(--good);transition:width .2s}
+.list{display:flex;flex-direction:column;gap:10px;max-height:560px;overflow:auto;margin-top:14px}
+.entry{display:grid;grid-template-columns:58px 1fr 1fr;gap:10px;align-items:start;padding:11px;border:1px solid var(--line);border-radius:12px;background:#10182b}
+.entry .time{font-size:11px;color:var(--muted);padding-top:10px;direction:ltr;text-align:center}.entry textarea{min-height:64px;font-size:13px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 9px;color:var(--muted);font-size:12px}
+.toast{margin-top:12px;padding:10px;border-radius:10px;background:#17243b;color:#dbe5ff;display:none;white-space:pre-wrap}.toast.show{display:block}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.entry{grid-template-columns:1fr 1fr}.entry .time{grid-column:1/-1;text-align:right}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>Subtitle AI</h1><p class="sub">مترجم هوشمند زیرنویس با Google Gemini</p></div>
+<div class="status"><span id="dot" class="dot"></span><div><b id="statusText">وضعیت اتصال: بررسی نشده</b><div class="hint" id="modelText">موتور ترجمه: Gemini</div></div><button class="secondary" id="testBtn">تست اتصال</button></div></header>
+<div class="grid">
+<aside class="panel">
+<h2>تنظیمات ترجمه</h2>
+<div class="field"><label>موضوع / ژانر</label><select id="genre"><option>عمومی</option><option>اکشن</option><option>جنایی و معمایی</option><option>درام</option><option>عاشقانه</option><option>کمدی</option><option>علمی‌تخیلی و فانتزی</option><option>ترسناک</option><option>تاریخی</option><option>مستند</option><option>پزشکی</option><option>انیمه</option><option>بازی ویدیویی</option><option>اختصاصی</option></select></div>
+<div class="field"><label>توضیح موضوع یا ژانر اختصاصی</label><input id="genreCustom" placeholder="مثلاً سریال پلیسی با لحن طنز"></div>
+<div class="field"><label>زبان مقصد</label><select id="language"><option>فارسی</option><option>English</option><option>العربية</option><option>Türkçe</option><option>Русский</option></select></div>
+<div class="field"><label>لحن ترجمه</label><select id="style"><option>طبیعی و محاوره‌ای</option><option>رسمی</option><option>سینمایی و روان</option><option>خودمانی و عامیانه</option><option>وفادار به متن اصلی</option></select></div>
+<div class="field"><label>اطلاعات داستان، شخصیت‌ها و روابط</label><textarea id="context" placeholder="مثلاً شخصیت اصلی یک کارآگاه طعنه‌زن است؛ نام‌ها را آوانویسی کن..."></textarea></div>
+<div class="field"><label>واژه‌نامه (هر خط: واژه اصلی = معادل)</label><textarea id="glossary" placeholder="Captain = کاپیتان&#10;The Order = محفل"></textarea></div>
+<div class="field"><label>فایل زیرنویس</label><div class="drop"><div>فایل SRT یا VTT را انتخاب کنید</div><label class="filelabel" for="file">انتخاب فایل</label><input id="file" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip"><div id="filename" class="hint">هنوز فایلی انتخاب نشده</div></div></div>
+<button id="translateBtn" class="wide" disabled>ترجمه با Gemini</button>
+<p class="hint">ترجمه از طریق سرور امن این وب‌اپلیکیشن به Gemini ارسال می‌شود.</p>
+</aside>
+<section class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>ویرایش زیرنویس</h2><span id="count" class="pill">۰ دیالوگ</span></div>
+<div class="actions"><button id="exportBtn" class="secondary" disabled>دانلود SRT</button><button id="clearBtn" class="secondary">پاک‌کردن</button></div>
+<div class="progress"><div id="bar" class="bar"></div></div><div id="message" class="toast"></div>
+<div id="entries" class="list"><p class="muted">ابتدا یک فایل زیرنویس انتخاب کنید. متن اصلی و ترجمه در دو ستون نمایش داده می‌شوند.</p></div>
+</section></div></main>
+<script>
+const $=id=>document.getElementById(id);
+let cues=[], originalFormat="srt", connected=false, busy=false;
+function notify(t){$("message").textContent=t;$("message").classList.add("show")}
+function parseSubtitle(text){
+ const normalized=text.replace(/^\uFEFF/,"").replace(/\r/g,"").trim();
+ const blocks=normalized.split(/\n\s*\n/); const out=[];
+ for(const block of blocks){
+  const lines=block.split("\n"); let ti=lines.findIndex(x=>x.includes("-->"));
+  if(ti<0)continue;
+  const timing=lines[ti].trim(); const payload=lines.slice(ti+1).join("\n").trim();
+  if(!payload)continue;
+  out.push({id:out.length+1,timing,text:payload,translation:""});
+ }
+ return out;
+}
+function render(){
+ $("count").textContent=`${cues.length} دیالوگ`;
+ $("entries").innerHTML="";
+ if(!cues.length){$("entries").innerHTML='<p class="muted">هنوز دیالوگی بارگذاری نشده است.</p>';return}
+ cues.forEach((c,i)=>{
+  const el=document.createElement("div");el.className="entry";
+  const time=document.createElement("div");time.className="time";time.textContent=c.timing;
+  const src=document.createElement("textarea");src.value=c.text;src.setAttribute("aria-label","متن اصلی");src.addEventListener("input",()=>c.text=src.value);
+  const dst=document.createElement("textarea");dst.value=c.translation;dst.placeholder="ترجمه...";dst.setAttribute("aria-label","ترجمه");dst.addEventListener("input",()=>c.translation=dst.value);
+  el.append(time,src,dst);$("entries").append(el);
+ });
+ $("exportBtn").disabled=!cues.length;
+}
+function setProgress(v){$("bar").style.width=Math.max(0,Math.min(100,v))+"%"}
+$("file").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const txt=await f.text();cues=parseSubtitle(txt);originalFormat=f.name.toLowerCase().endsWith(".vtt")?"vtt":"srt";$("filename").textContent=f.name;render();$("translateBtn").disabled=!cues.length||!connected;notify(cues.length?`${cues.length} دیالوگ بارگذاری شد.`:"هیچ دیالوگ معتبری در فایل پیدا نشد.");}
+ catch(err){notify("خطا در خواندن فایل: "+err.message)}
+});
+async function checkConnection(){
+ $("testBtn").disabled=true;$("statusText").textContent="در حال بررسی اتصال...";
+ try{
+  const r=await fetch("/api/status");const d=await r.json();connected=!!d.connected;
+  $("dot").className="dot "+(connected?"ok":"err");
+  $("statusText").textContent=connected?"متصل به Gemini":"اتصال برقرار نیست";
+  $("modelText").textContent=connected?`مدل: ${d.modelName||d.model}`:(d.error||"کلید API یا ارتباط سرور را بررسی کنید");
+  $("translateBtn").disabled=!connected||!cues.length;
+ }catch(e){connected=false;$("dot").className="dot err";$("statusText").textContent="سرور در دسترس نیست";$("modelText").textContent="وب‌اپلیکیشن را از لینک منتشرشده باز کنید";$("translateBtn").disabled=true}
+ finally{$("testBtn").disabled=false}
+}
+$("testBtn").addEventListener("click",checkConnection);
+async function translate(){
+ if(!connected||!cues.length||busy)return;
+ busy=true;$("translateBtn").disabled=true;setProgress(0);notify("ترجمه در حال انجام است...");
+ const genre=$("genre").value==="اختصاصی"?$("genreCustom").value:$("genre").value;
+ try{
+  const chunk=35,total=Math.ceil(cues.length/chunk);
+  for(let n=0;n<total;n++){
+   const batch=cues.slice(n*chunk,(n+1)*chunk);
+   const r=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    entries:batch.map(x=>({text:x.text})),genre,context:$("context").value,style:$("style").value,targetLanguage:$("language").value,glossary:$("glossary").value
+   })});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"خطا در ترجمه");
+   d.translations.forEach((t,i)=>batch[i].translation=t);
+   setProgress((n+1)/total*100);render();notify(`ترجمه بخش ${n+1} از ${total} انجام شد.`);
+  }
+  notify("ترجمه همه دیالوگ‌ها کامل شد. می‌توانید متن‌ها را ویرایش و فایل SRT را دریافت کنید.");
+ }catch(e){notify("ترجمه متوقف شد: "+e.message)}
+ finally{busy=false;$("translateBtn").disabled=!connected||!cues.length}
+}
+$("translateBtn").addEventListener("click",translate);
+$("clearBtn").addEventListener("click",()=>{cues=[];$("file").value="";$("filename").textContent="هنوز فایلی انتخاب نشده";setProgress(0);render();$("translateBtn").disabled=true});
+$("exportBtn").addEventListener("click",()=>{
+ const body=cues.map((c,i)=>`${i+1}\n${c.timing}\n${c.translation||c.text}`).join("\n\n")+"\n";
+ const blob=new Blob(["\uFEFF"+body],{type:"application/x-subrip;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="translated.srt";a.click();URL.revokeObjectURL(url);
+});
+checkConnection();
+</script></body></html>
